@@ -30,10 +30,18 @@ jobs:
 
     env:
       TAG: ${{ github.event.client_payload.tag || inputs.tag }}
-      # A PAT / GitHub App token is preferred so the generated PR triggers the test workflows.
-      GH_TOKEN: ${{ secrets.TESTBENCH_TOKEN || github.token }}
+      GH_TOKEN: ${{ github.token }}
 
     steps:
+      # A GitHub App token (rather than GITHUB_TOKEN) lets the generated PR trigger the test workflows.
+      # Requires the TESTBENCH_APP_ID variable and TESTBENCH_APP_PRIVATE_KEY secret.
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.TESTBENCH_APP_ID }}
+          private-key: ${{ secrets.TESTBENCH_APP_PRIVATE_KEY }}
+
       - name: Checkout tooling
         uses: actions/checkout@v4
         with:
@@ -54,7 +62,7 @@ jobs:
         with:
           ref: ${{ steps.target.outputs.branch }}
           path: testbench
-          token: ${{ secrets.TESTBENCH_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Fetch orchestra/testbench-core release data
         run: |
@@ -73,6 +81,7 @@ jobs:
         if: steps.bump.outputs.skip == 'false'
         working-directory: testbench
         env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           BASE: ${{ steps.bump.outputs.branch }}
           VERSION: ${{ steps.bump.outputs.version }}
           PR_BRANCH: chore/testbench-core-${{ steps.bump.outputs.branch }}
