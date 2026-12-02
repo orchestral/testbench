@@ -4,6 +4,15 @@ This changelog references the relevant changes (bug and security fixes) done to 
 
 ## 8.39.0
 
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v8.45.1+.
+* Update minimum support for Laravel Framework v10.50.2+.
+
+## 8.39.0
+
 Released: 2026-09-24
 
 ### Changes
