@@ -4,6 +4,15 @@ This changelog references the relevant changes (bug and security fixes) done to 
 
 ## 7.58.0
 
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v7.64.1+.
+* Update minimum support for Laravel Framework v9.52.21+.
+
+## 7.58.0
+
 Released: 2026-09-24
 
 ### Changes
