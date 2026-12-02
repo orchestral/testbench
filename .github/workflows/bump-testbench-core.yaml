@@ -78,27 +78,48 @@ jobs:
           tools: composer:latest
           coverage: none
 
-      - name: Install dependencies
-        working-directory: testbench
-        run: composer install --no-interaction
-
       - name: Update composer.json and changelog
         id: bump
         run: |
           php tooling/.github/scripts/bump-testbench-core.php \
             "$TAG" testbench "$RUNNER_TEMP/releases.jsonl" "$RUNNER_TEMP/core-composer.json" "$RUNNER_TEMP/notes.md"
 
+      # Installed after the bump so bin/sync copies files from the newly released testbench-core.
+      # Packagist may take a moment to pick up a release that was just published, hence the retries.
+      - name: Install dependencies
+        if: steps.bump.outputs.skip == 'false'
+        working-directory: testbench
+        run: |
+          for attempt in 1 2 3 4 5; do
+            composer update --no-interaction --prefer-dist && exit 0
+            echo "::warning::composer update failed (attempt ${attempt}), retrying in 60s..."
+            sleep 60
+          done
+          exit 1
+
+      - name: Commit version bump
+        if: steps.bump.outputs.skip == 'false'
+        working-directory: testbench
+        env:
+          PR_BRANCH: chore/testbench-core-${{ steps.bump.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "$PR_BRANCH"
+          git commit -am "Bump orchestra/testbench-core to ${TAG}"
+
       - name: Run php bin/sync
+        if: steps.bump.outputs.skip == 'false'
         working-directory: testbench
         run: php bin/sync
 
       - name: Commit sync changes if available
+        if: steps.bump.outputs.skip == 'false'
         working-directory: testbench
         run: |
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
+          git add -A
+          if ! git diff --cached --quiet; then
             git commit -m "Sync testbench files from testbench-core" --no-verify
           fi
 
@@ -111,11 +132,6 @@ jobs:
           VERSION: ${{ steps.bump.outputs.version }}
           PR_BRANCH: chore/testbench-core-${{ steps.bump.outputs.branch }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git checkout -b "$PR_BRANCH"
-          git commit -am "Bump orchestra/testbench-core to ${TAG}"
           git push --force origin "$PR_BRANCH"
 
           title="[${BASE}] Release v${VERSION}"
