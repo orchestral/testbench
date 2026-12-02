@@ -58,11 +58,23 @@ jobs:
             fi
             
             # Decode and extract framework version
-            framework=$(echo "$composer_content" | base64 -d 2>/dev/null | \
-              grep -o '"laravel/framework": "[^"]*"' | grep -o '\b[0-9][0-9.]*' | head -1)
+            decoded=$(echo "$composer_content" | base64 -d 2>/dev/null)
+            
+            if [ -z "$decoded" ]; then
+              echo "Error: Could not decode composer.json for testbench-core $testbench" >&2
+              return 1
+            fi
+            
+            # Try multiple patterns to extract framework version
+            framework=$(echo "$decoded" | grep -o '"laravel/framework"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | grep -o '\b[0-9][0-9.]*')
             
             if [ -z "$framework" ]; then
-              echo "Error: Could not determine framework version for testbench-core $testbench" >&2
+              # Try without spaces
+              framework=$(echo "$decoded" | grep -o '"laravel/framework":"[^"]*"' | head -1 | grep -o '\b[0-9][0-9.]*')
+            fi
+            
+            if [ -z "$framework" ]; then
+              echo "Error: Could not determine framework version for testbench-core $testbench (decoded: $(echo "$decoded" | head -c 500))" >&2
               return 1
             fi
             
