@@ -48,33 +48,22 @@ jobs:
             fi
             
             # Get the composer.json from the release to find framework constraint
-            composer_content=$(gh api repos/orchestral/testbench-core/contents/composer.json \
-              --jq '.content' \
-              -F ref="v$testbench" 2>/dev/null)
+            # Use raw GitHub URL instead of API for more reliable access
+            composer_json=$(curl -s "https://raw.githubusercontent.com/orchestral/testbench-core/v$testbench/composer.json" 2>/dev/null)
             
-            if [ -z "$composer_content" ]; then
+            if [ -z "$composer_json" ]; then
               echo "Error: Could not fetch composer.json for testbench-core $testbench" >&2
               return 1
             fi
             
-            # Decode and extract framework version
-            decoded=$(echo "$composer_content" | base64 -d 2>/dev/null)
-            
-            if [ -z "$decoded" ]; then
-              echo "Error: Could not decode composer.json for testbench-core $testbench" >&2
-              return 1
-            fi
-            
-            # Try multiple patterns to extract framework version
-            framework=$(echo "$decoded" | grep -o '"laravel/framework"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | grep -o '\b[0-9][0-9.]*')
+            # Extract framework version from require-dev section
+            # Look for the first occurrence in require-dev (which comes before require-dev-dev)
+            framework=$(echo "$composer_json" | sed -n '/"require-dev":/,/},\?$/p' | \
+              grep -o '"laravel/framework"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | \
+              grep -o '\b[0-9][0-9.]*')
             
             if [ -z "$framework" ]; then
-              # Try without spaces
-              framework=$(echo "$decoded" | grep -o '"laravel/framework":"[^"]*"' | head -1 | grep -o '\b[0-9][0-9.]*')
-            fi
-            
-            if [ -z "$framework" ]; then
-              echo "Error: Could not determine framework version for testbench-core $testbench (decoded: $(echo "$decoded" | head -c 500))" >&2
+              echo "Error: Could not determine framework version for testbench-core $testbench" >&2
               return 1
             fi
             
