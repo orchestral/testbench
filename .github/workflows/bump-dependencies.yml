@@ -218,14 +218,5 @@ jobs:
             --base ${{ matrix.branch }} \
             --head chore/bump-${{ matrix.branch }} \
             --title "Bump dependencies for ${{ matrix.branch }}" \
-            --body "This PR updates dependencies and changelog for the ${{ matrix.branch }} branch:
-
-**Dependencies:**
-- orchestra/testbench-core: ^${{ matrix.testbench_version }}
-- laravel/framework: ^${{ matrix.framework_version }}
-
-**Changelog:**
-- Updated with version ${{ matrix.changelog_version }} entry documenting testbench-core changes
-
-Please review and merge if everything looks good." \
+            --body "This PR updates dependencies and changelog for the ${{ matrix.branch }} branch:\\n\\n**Dependencies:**\\n- orchestra/testbench-core: ^${{ matrix.testbench_version }}\\n- laravel/framework: ^${{ matrix.framework_version }}\\n\\n**Changelog:**\\n- Updated with version ${{ matrix.changelog_version }} entry documenting testbench-core changes\\n\\nPlease review and merge if everything looks good." \
             2>&1 || echo "PR already exists"
