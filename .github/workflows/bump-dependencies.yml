@@ -17,36 +17,86 @@ permissions:
   pull-requests: write
 
 jobs:
+  resolve-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve latest versions for each branch
+        id: set-matrix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Function to get latest compatible version for a branch
+          get_versions() {
+            local branch=$1
+            local major=${branch%.*}
+            
+            # Get latest testbench-core release for this major version
+            testbench=$(gh api repos/orchestral/testbench-core/releases \
+              --jq ".[] | select(.tag_name | startswith(\"v$major.\")) | .tag_name" \
+              --paginate | head -1 | sed 's/^v//')
+            
+            if [ -z "$testbench" ]; then
+              echo "Error: Could not find testbench-core version for branch $branch" >&2
+              return 1
+            fi
+            
+            # Get the composer.json from the release to find framework constraint
+            framework=$(gh api repos/orchestral/testbench-core/contents/composer.json \
+              --jq '.content' \
+              -F ref="v$testbench" 2>/dev/null | base64 -d | \
+              grep -o '"laravel/framework": "[^"]*"' | grep -o '\b[0-9][0-9.]*')
+            
+            if [ -z "$framework" ]; then
+              echo "Error: Could not determine framework version for testbench-core $testbench" >&2
+              return 1
+            fi
+            
+            # Get current changelog version from the branch
+            git fetch origin "$branch" 2>/dev/null || true
+            changelog_version=$(head -20 "CHANGELOG-${branch}.md" 2>/dev/null | grep "^## " | head -1 | sed 's/^## //')
+            
+            if [ -z "$changelog_version" ]; then
+              changelog_version="0.0.0"
+            fi
+            
+            # Increment changelog version (patch bump)
+            IFS='.' read -r major_v minor_v patch_v <<< "$changelog_version"
+            new_changelog_version="${major_v}.${minor_v}.$((patch_v + 1))"
+            
+            echo "{\"branch\": \"$branch\", \"testbench_version\": \"$testbench\", \"framework_version\": \"$framework\", \"changelog_version\": \"$new_changelog_version\", \"changelog_file\": \"CHANGELOG-${branch}.md\"}"
+          }
+          
+          # Build matrix for all supported branches
+          branches=("7.x" "8.x" "9.x" "10.x" "11.x")
+          matrix_items=()
+          
+          for branch in "${branches[@]}"; do
+            echo "Resolving versions for $branch..."
+            version_data=$(get_versions "$branch")
+            if [ $? -eq 0 ]; then
+              matrix_items+=("$version_data")
+            else
+              echo "Skipping $branch due to resolution error"
+            fi
+          done
+          
+          # Build JSON matrix
+          json_matrix=$(printf '[%s]' "$(IFS=,; printf '%s' "${matrix_items[*]}")")
+          echo "matrix=$json_matrix" >> "$GITHUB_OUTPUT"
+
   bump-dependencies-and-changelog:
+    needs: resolve-versions
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        include:
-          - branch: 7.x
-            testbench_version: 7.64.1
-            framework_version: 9.52.21
-            changelog_version: 7.59.0
-            changelog_file: CHANGELOG-7.x.md
-          - branch: 8.x
-            testbench_version: 8.45.1
-            framework_version: 10.50.2
-            changelog_version: 8.46.0
-            changelog_file: CHANGELOG-8.x.md
-          - branch: 9.x
-            testbench_version: 9.24.1
-            framework_version: 11.50.0
-            changelog_version: 9.25.0
-            changelog_file: CHANGELOG-9.x.md
-          - branch: 10.x
-            testbench_version: 10.16.2
-            framework_version: 12.74.0
-            changelog_version: 10.17.0
-            changelog_file: CHANGELOG-10.x.md
-          - branch: 11.x
-            testbench_version: 11.6.2
-            framework_version: 13.35.0
-            changelog_version: 11.4.0
-            changelog_file: CHANGELOG-11.x.md
+        include: ${{ fromJson(needs.resolve-versions.outputs.matrix) }}
       max-parallel: 1
       fail-fast: false
 

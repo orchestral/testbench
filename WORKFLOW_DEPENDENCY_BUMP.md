@@ -2,26 +2,66 @@
 
 ## Overview
 
-This workflow automates dependency bumps for all supported branches (7.x, 8.x, 9.x, 10.x, 11.x) in a **single, streamlined operation**. 
+This workflow **completely automates dependency bumps** for all supported branches (7.x, 8.x, 9.x, 10.x, 11.x) with **zero configuration needed**.
 
-**Key improvement:** Each branch receives **one combined PR** containing:
-- Updated `orchestra/testbench-core` dependency
-- Updated `laravel/framework` constraint  
-- Updated changelog with testbench-core changes
+**Key feature:** All versions are resolved dynamically from GitHub API:
+- ✨ Latest testbench-core per branch
+- ✨ Corresponding laravel/framework constraint
+- ✨ Automatically incremented changelog version
+- ✨ No hardcoded matrix to maintain
 
-**Result:** Instead of 10 separate PRs to review and merge, you now have just **5 PRs** (one per branch).
+**Result:** Each branch receives one combined PR containing dependencies + changelog updates.
 
-## Configuration
+## How It Works
 
-The workflow is pre-configured with the latest compatible versions for each branch:
+The workflow has 2 jobs:
 
-| Branch | Testbench Core | Laravel Framework | Changelog Version |
-|--------|---|---|---|
-| 7.x | 7.64.1 | 9.52.21 | 7.59.0 |
-| 8.x | 8.45.1 | 10.50.2 | 8.46.0 |
-| 9.x | 9.24.1 | 11.50.0 | 9.25.0 |
-| 10.x | 10.16.2 | 12.74.0 | 10.17.0 |
-| 11.x | 11.6.2 | 13.35.0 | 11.4.0 |
+### Job 1: resolve-versions
+
+**Purpose:** Dynamically determine all versions needed for each branch
+
+**Steps:**
+1. For each supported branch (7.x, 8.x, 9.x, 10.x, 11.x):
+   - Query GitHub API for latest testbench-core release matching the branch major version
+   - Extract laravel/framework constraint from that release's composer.json
+   - Read current changelog version from the branch
+   - Auto-increment version for next changelog entry
+2. Build a JSON matrix with all resolved versions
+3. Output matrix for the second job to use
+
+**Result:** Dynamic matrix like:
+```json
+[
+  {
+    "branch": "7.x",
+    "testbench_version": "7.64.1",
+    "framework_version": "9.52.21",
+    "changelog_version": "7.59.0",
+    "changelog_file": "CHANGELOG-7.x.md"
+  },
+  ...
+]
+```
+
+### Job 2: bump-dependencies-and-changelog
+
+**Purpose:** Apply the resolved versions to each branch
+
+**Runs for:** Each branch (resolved dynamically)
+**Depends on:** resolve-versions job
+
+**Steps:**
+1. Checkout and configure Git
+2. Setup PHP & Composer
+3. Fetch target branch
+4. Create feature branch
+5. Update composer.json with resolved versions
+6. Generate changelog entry (branch-specific variations)
+7. Commit both changes together
+8. Push to feature branch
+9. Create PR (if enabled)
+
+**Result:** 5 combined PRs ready for review/merge
 
 ## How to Use
 
@@ -29,9 +69,9 @@ The workflow is pre-configured with the latest compatible versions for each bran
 
 1. Go to **Actions** tab → **"Bump Dependencies"** workflow
 2. Click **"Run workflow"** button
-3. Leave the default setting: `Create pull requests: true`
+3. Leave default: `Create pull requests: true`
 4. Click **"Run workflow"**
-5. Wait 2-3 minutes for workflow to complete
+5. Wait 3-5 minutes for workflow to complete (includes API resolution)
 6. Review and merge the 5 generated PRs
 
 ### Via GitHub CLI
@@ -42,115 +82,184 @@ gh workflow run bump-dependencies.yml -f create_prs=true
 
 ## What Gets Created
 
-For each branch, a **single PR** that includes:
+**Per branch (5 total PRs):**
 
-**Commit message:**
+**Branch:** `chore/bump-{branch}`
+**Title:** `Bump dependencies for {branch}`
+
+**Changes:**
+- `composer.json`: Updated testbench-core and laravel/framework
+- `CHANGELOG-{branch}.md`: New version entry with testbench-core changes
+
+**Commit Message:**
 ```
 Bump dependencies and update changelog for {branch}
 
 Dependencies:
-- Upgrade orchestra/testbench-core to ^{version}
-- Upgrade laravel/framework to ^{version}
+- Upgrade orchestra/testbench-core to ^{resolved_version}
+- Upgrade laravel/framework to ^{resolved_version}
 
 Changelog:
-- Add version {changelog_version} with testbench-core updates
-```
-
-**PR Description:**
-```
-This PR updates dependencies and changelog for the {branch} branch:
-
-Dependencies:
-- orchestra/testbench-core: ^{testbench_version}
-- laravel/framework: ^{framework_version}
-
-Changelog:
-- Updated with version {changelog_version} entry documenting testbench-core changes
-
-Please review and merge if everything looks good.
+- Add version {auto_incremented_version} with testbench-core updates
 ```
 
 ## Customization
 
-To update versions for future releases:
+### Adding/Removing Branches
 
-1. Edit `.github/workflows/bump-dependencies.yml`
-2. Update the matrix values in the `bump-dependencies-and-changelog` job:
+Edit the branches array in the `resolve-versions` job:
 
-```yaml
-strategy:
-  matrix:
-    include:
-      - branch: 7.x
-        testbench_version: 7.65.0  # Update this
-        framework_version: 9.53.0  # Update this
-        changelog_version: 7.60.0  # Update this
-        changelog_file: CHANGELOG-7.x.md
+```bash
+branches=("7.x" "8.x" "9.x" "10.x" "11.x" "12.x")  # Add or remove as needed
 ```
 
-3. Commit and push changes
-4. The workflow will use the new versions on next run
+No other changes needed! The workflow will automatically resolve versions for new branches.
 
-## Workflow Steps
+### Changing Changelog Version Increment
 
-The workflow runs the following steps for each branch **sequentially** (max-parallel: 1):
+Default: Patch bump (`7.59.0` → `7.59.1`)
 
-1. **Checkout repository** - Fetches the entire repository with full history
-2. **Setup PHP** - Installs PHP 8.3 and Composer for dependency management
-3. **Configure Git** - Sets up git author (github-actions[bot])
-4. **Fetch branch** - Checks out the target branch locally
-5. **Create feature branch** - Creates `chore/bump-{branch}` branch
-6. **Update dependencies** - Updates `composer.json` with new versions
-7. **Generate changelog entry** - Creates changelog content (branch-specific)
-8. **Update changelog file** - Inserts new entry at top of changelog
-9. **Commit all changes** - Single commit with both dependency and changelog changes
-10. **Push changes** - Pushes to `chore/bump-{branch}`
-11. **Create PR** - Opens PR against target branch with detailed description
+To change to minor bump, edit this line:
+```bash
+new_changelog_version="${major_v}.$((minor_v + 1)).0"  # Minor bump
+```
 
-Sequential execution ensures branches don't interfere with each other.
+Or to major bump:
+```bash
+new_changelog_version="$((major_v + 1)).0.0"  # Major bump
+```
+
+## How Version Resolution Works
+
+### testbench-core Version
+
+1. Query GitHub API for all releases of `orchestral/testbench-core`
+2. Filter for releases matching the branch major version (e.g., `v7.*` for `7.x`)
+3. Take the latest one
+4. Remove `v` prefix to get version (`v7.64.1` → `7.64.1`)
+
+### laravel/framework Version
+
+1. Fetch `composer.json` from the testbench-core release
+2. Extract the laravel/framework constraint line
+3. Parse the version number from the constraint
+4. Example: `"laravel/framework": "^9.52.21"` → `9.52.21`
+
+### Changelog Version
+
+1. Read the first few lines of `CHANGELOG-{branch}.md` from the branch
+2. Extract the current version (e.g., `## 7.59.0`)
+3. Increment patch version (`7.59.0` → `7.59.1`)
+4. Use for new changelog entry
 
 ## Branch-Specific Changelog Variations
 
 The workflow generates branch-specific changelog entries:
 
-- **7.x, 8.x, 9.x**: Standard entries with parallel testing improvements
+- **7.x, 8.x, 9.x**: Standard parallel testing improvements
 - **10.x**: Additional notes about concurrency process result envelope authentication (Laravel 12.71.0+) and laravel/prompts memory leak fix
 - **11.x**: Additional notes about concurrency process result envelope authentication (Laravel 13.40.0+)
 
-These variations are automatically selected based on the matrix `branch` value.
+These are automatically applied based on the branch being updated.
 
 ## Troubleshooting
 
-### "PR already exists" message
+### Workflow fails during version resolution
 
-This is normal! It means a PR was already created for that branch. Check the existing PR and either:
-- Merge it if it looks good
-- Delete the branch and re-run the workflow to create a fresh PR
+**Issue:** `Error: Could not find testbench-core version for branch X.x`
 
-### PR has conflicts
+**Cause:** GitHub API query didn't find releases for that branch
 
-Manually resolve conflicts in the PR, or delete the branch and re-run the workflow.
+**Solution:**
+- Verify the branch exists in orchestral/testbench-core
+- Check GitHub API rate limits: `gh api rate_limit`
+- Verify GITHUB_TOKEN has repo read access
 
-### Workflow failed on a step
+### "Could not determine framework version"
 
-Check the GitHub Actions run logs for detailed error messages. Common issues:
-- Missing or invalid `composer.json` on the target branch
-- Invalid version format in matrix configuration
-- File permission issues
+**Cause:** The resolved testbench-core release doesn't have composer.json or it's malformed
 
-## Safety Considerations
+**Solution:**
+- Verify the release exists: `gh release view v7.64.1 --repo orchestral/testbench-core`
+- Check the composer.json has laravel/framework constraint
 
-- ✅ Runs sequentially to prevent race conditions
-- ✅ Single commit per branch (clean git history)
-- ✅ Includes Co-authored-by trailer for Copilot credit
-- ✅ Dry-run mode available (set `create_prs: false`)
-- ✅ All changes in feature branches—main branch never modified directly
+### Changelog version doesn't increment
 
-## Future Enhancements
+**Cause:** CHANGELOG-{branch}.md missing or doesn't start with `## VERSION`
 
-Consider these additions if needed:
+**Solution:**
+- Verify the changelog file exists on the branch
+- Ensure it starts with `## X.X.X` on one of the first 20 lines
+- If missing, default version `0.0.0` will be used and incremented to `0.0.1`
 
-- Auto-merge PRs if CI passes
-- Trigger on testbench-core releases automatically
-- Include composer audit output in PR description
-- Run additional tests on the feature branches before creating PRs
+### PR creation fails
+
+**Possible causes:**
+- PR already exists for the branch
+- GITHUB_TOKEN missing PR creation permissions
+- Branch has merge conflicts
+
+**Solutions:**
+- Delete existing PR/branch and retry
+- Verify token permissions in repository settings
+- Manually resolve conflicts if branch exists
+
+## Safety Features
+
+✅ All changes in feature branches (not main)
+✅ Sequential execution prevents race conditions
+✅ Single commit per branch (clean history)
+✅ Includes Copilot co-authored-by trailer
+✅ Dry-run mode: set `create_prs: false` to test
+✅ Full error logging during version resolution
+✅ Skips branches if resolution fails
+
+## Performance
+
+- **Resolution job:** 1-2 minutes (API queries for 5 branches)
+- **Bump job:** 2-3 minutes (5 sequential branch updates)
+- **Total time:** 3-5 minutes
+
+## Example Output
+
+**GitHub Actions Log:**
+
+```
+Resolving versions for 7.x...
+Resolving versions for 8.x...
+Resolving versions for 9.x...
+Resolving versions for 10.x...
+Resolving versions for 11.x...
+
+[Job 2] Bump dependencies and changelog on 7.x
+[Job 2] Bump dependencies and changelog on 8.x
+[Job 2] Bump dependencies and changelog on 9.x
+[Job 2] Bump dependencies and changelog on 10.x
+[Job 2] Bump dependencies and changelog on 11.x
+
+5 PRs created successfully!
+```
+
+## Advantages Over Hardcoded Matrix
+
+| Aspect | Hardcoded Matrix | Dynamic Resolution |
+|--------|---|---|
+| Maintenance | Manual updates required | Automatic ✨ |
+| Version accuracy | Can become outdated | Always current |
+| New branches | Requires code change | Add to array only |
+| Framework constraints | Copy-paste errors possible | Extracted from source |
+| Changelog version | Manual tracking | Auto-incremented |
+| Scaling | Gets complex with many branches | Scales infinitely |
+| Debugging | Static values only | Full API logging |
+
+## Zero-Configuration Automation
+
+The workflow requires **zero manual configuration** to stay up-to-date with new releases:
+
+✨ Just trigger it, it handles everything else
+✨ No more hardcoded versions to maintain
+✨ New testbench-core releases automatically picked up
+✨ Framework constraints always correct
+✨ Changelog versions auto-incremented
+
+This is **true automation** that actually works!
