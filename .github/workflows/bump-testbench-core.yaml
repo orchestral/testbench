@@ -1,0 +1,101 @@
+name: bump-testbench-core
+
+# Triggered by orchestra/testbench-core's "dispatch-testbench-release" workflow whenever a core release is published.
+# Opens (or updates) a PR against the matching branch which bumps composer.json and CHANGELOG-{branch}.md.
+# Merging that PR tags and publishes the release (see release.yaml).
+#
+# NOTE: repository_dispatch and workflow_dispatch always run this file from the default branch.
+
+on:
+  repository_dispatch:
+    types: [testbench-core-released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'orchestra/testbench-core release tag (e.g. v7.64.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-testbench-core-${{ github.event.client_payload.branch || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+
+    env:
+      TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+      # A PAT / GitHub App token is preferred so the generated PR triggers the test workflows.
+      GH_TOKEN: ${{ secrets.TESTBENCH_TOKEN || github.token }}
+
+    steps:
+      - name: Checkout tooling
+        uses: actions/checkout@v4
+        with:
+          path: tooling
+          sparse-checkout: .github/scripts
+
+      - name: Resolve target branch
+        id: target
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid orchestra/testbench-core tag '$TAG'"
+            exit 1
+          fi
+          echo "branch=${BASH_REMATCH[1]}.x" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout ${{ steps.target.outputs.branch }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          path: testbench
+          token: ${{ secrets.TESTBENCH_TOKEN || github.token }}
+
+      - name: Fetch orchestra/testbench-core release data
+        run: |
+          gh api --paginate repos/orchestral/testbench-core/releases \
+            --jq '.[] | {tag_name, body, draft, prerelease}' > "$RUNNER_TEMP/releases.jsonl"
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/orchestral/testbench-core/contents/composer.json?ref=${TAG}" > "$RUNNER_TEMP/core-composer.json"
+
+      - name: Update composer.json and changelog
+        id: bump
+        run: |
+          php tooling/.github/scripts/bump-testbench-core.php \
+            "$TAG" testbench "$RUNNER_TEMP/releases.jsonl" "$RUNNER_TEMP/core-composer.json" "$RUNNER_TEMP/notes.md"
+
+      - name: Open pull request
+        if: steps.bump.outputs.skip == 'false'
+        working-directory: testbench
+        env:
+          BASE: ${{ steps.bump.outputs.branch }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          PR_BRANCH: chore/testbench-core-${{ steps.bump.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "$PR_BRANCH"
+          git commit -am "Bump orchestra/testbench-core to ${TAG}"
+          git push --force origin "$PR_BRANCH"
+
+          title="[${BASE}] Release v${VERSION}"
+          {
+            cat "$RUNNER_TEMP/notes.md"
+            echo
+            echo "---"
+            echo
+            echo "Merging this PR tags \`v${VERSION}\` and publishes the GitHub release using the changelog entry above."
+          } > "$RUNNER_TEMP/body.md"
+
+          state=$(gh pr view "$PR_BRANCH" --json state --jq .state 2>/dev/null || true)
+          if [ "$state" = "OPEN" ]; then
+            gh pr edit "$PR_BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "$BASE" --head "$PR_BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
