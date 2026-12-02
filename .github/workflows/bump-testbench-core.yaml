@@ -37,13 +37,13 @@ jobs:
       # Requires the TESTBENCH_APP_ID variable and TESTBENCH_APP_PRIVATE_KEY secret.
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.TESTBENCH_APP_ID }}
           private-key: ${{ secrets.TESTBENCH_APP_PRIVATE_KEY }}
 
       - name: Checkout tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: tooling
           sparse-checkout: .github/scripts
@@ -58,7 +58,7 @@ jobs:
           echo "branch=${BASH_REMATCH[1]}.x" >> "$GITHUB_OUTPUT"
 
       - name: Checkout ${{ steps.target.outputs.branch }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.target.outputs.branch }}
           path: testbench
