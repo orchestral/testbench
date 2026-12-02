@@ -4,6 +4,15 @@ This changelog references the relevant changes (bug and security fixes) done to 
 
 ## 11.3.0
 
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v11.6.2+.
+* Update minimum support for Laravel Framework v13.35.0+.
+
+## 11.3.0
+
 Released: 2026-09-24
 
 ### Changes
