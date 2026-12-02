@@ -1,0 +1,300 @@
+name: Bump Dependencies
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_prs:
+        description: 'Create pull requests'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump-dependencies:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - branch: 7.x
+            testbench_version: 7.64.1
+            framework_version: 9.52.21
+          - branch: 8.x
+            testbench_version: 8.45.1
+            framework_version: 10.50.2
+          - branch: 9.x
+            testbench_version: 9.24.1
+            framework_version: 11.50.0
+          - branch: 10.x
+            testbench_version: 10.16.2
+            framework_version: 12.74.0
+          - branch: 11.x
+            testbench_version: 11.6.2
+            framework_version: 13.35.0
+      max-parallel: 1
+      fail-fast: false
+
+    name: Bump dependencies on ${{ matrix.branch }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:latest
+          coverage: none
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch branch
+        run: git fetch origin ${{ matrix.branch }}:${{ matrix.branch }}
+
+      - name: Create feature branch
+        run: git checkout -b chore/bump-dependencies-${{ matrix.branch }} ${{ matrix.branch }}
+
+      - name: Update dependencies
+        run: |
+          sed -i 's/"orchestra\/testbench-core": "[^"]*"/"orchestra\/testbench-core": "^${{ matrix.testbench_version }}"/' composer.json
+          sed -i 's/"laravel\/framework": "[^"]*"/"laravel\/framework": "^${{ matrix.framework_version }}"/' composer.json
+          cat composer.json | grep -A 1 '"orchestra/testbench-core"\|"laravel/framework"'
+
+      - name: Commit dependency changes
+        run: |
+          git add composer.json
+          git commit -m "Bump orchestra/testbench-core and laravel/framework for ${{ matrix.branch }}
+
+- Upgrade orchestra/testbench-core to ^${{ matrix.testbench_version }}
+- Upgrade laravel/framework to ^${{ matrix.framework_version }}
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+
+      - name: Push dependency changes
+        run: git push origin HEAD:chore/bump-dependencies-${{ matrix.branch }} --force
+
+      - name: Create dependency PR
+        if: ${{ inputs.create_prs == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create \
+            --base ${{ matrix.branch }} \
+            --head chore/bump-dependencies-${{ matrix.branch }} \
+            --title "Bump orchestra/testbench-core and laravel/framework for ${{ matrix.branch }}" \
+            --body "This PR bumps the dependencies for the ${{ matrix.branch }} branch:
+
+- orchestra/testbench-core: ^${{ matrix.testbench_version }}
+- laravel/framework: ^${{ matrix.framework_version }}
+
+Please review and merge if everything looks good." \
+            2>&1 || echo "PR already exists"
+
+  update-changelog:
+    runs-on: ubuntu-latest
+    needs: bump-dependencies
+    strategy:
+      matrix:
+        include:
+          - branch: 7.x
+            version: 7.59.0
+            old_testbench: 7.63.0
+            new_testbench: 7.64.1
+            old_framework: 9.52.22
+            new_framework: 9.52.21
+            changelog_file: CHANGELOG-7.x.md
+          - branch: 8.x
+            version: 8.46.0
+            old_testbench: 8.44.0
+            new_testbench: 8.45.1
+            old_framework: 10.50.3
+            new_framework: 10.50.2
+            changelog_file: CHANGELOG-8.x.md
+          - branch: 9.x
+            version: 9.25.0
+            old_testbench: 9.23.0
+            new_testbench: 9.24.1
+            old_framework: 11.56.1
+            new_framework: 11.50.0
+            changelog_file: CHANGELOG-9.x.md
+          - branch: 10.x
+            version: 10.17.0
+            old_testbench: 10.15.0
+            new_testbench: 10.16.2
+            old_framework: 12.69.2
+            new_framework: 12.74.0
+            changelog_file: CHANGELOG-10.x.md
+          - branch: 11.x
+            version: 11.4.0
+            old_testbench: 11.6.0
+            new_testbench: 11.6.2
+            old_framework: 13.35.0
+            new_framework: 13.35.0
+            changelog_file: CHANGELOG-11.x.md
+      max-parallel: 1
+      fail-fast: false
+
+    name: Update changelog on ${{ matrix.branch }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch branch
+        run: git fetch origin ${{ matrix.branch }}:${{ matrix.branch }}
+
+      - name: Create feature branch
+        run: git checkout -b chore/changelog-dependencies-${{ matrix.branch }} ${{ matrix.branch }}
+
+      - name: Generate changelog entry (7.x, 8.x, 9.x)
+        if: matrix.branch != '10.x' && matrix.branch != '11.x'
+        run: |
+          cat > /tmp/changelog_entry.txt << 'EOF'
+          ## ${{ matrix.version }}
+
+          Released: $(date +%Y-%m-%d)
+
+          ### Changes
+
+          * Update minimum support for Testbench Core v${{ matrix.new_testbench }}+. ([v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}](https://github.com/orchestral/testbench-core/compare/v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}))
+
+          #### Testbench Changes
+
+          ##### Added
+
+          * Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+          * Add `Orchestra\Testbench\PHPUnit\Assert` class.
+          * Add `Orchestra\Testbench\in_parallel_testing` function.
+
+          ##### Changes
+
+          * Multiple parallel testing improvements.
+
+          ##### Fixes
+
+          * Use a cached services manifest for each parallel testing worker.
+          EOF
+
+      - name: Generate changelog entry (10.x)
+        if: matrix.branch == '10.x'
+        run: |
+          cat > /tmp/changelog_entry.txt << 'EOF'
+          ## ${{ matrix.version }}
+
+          Released: $(date +%Y-%m-%d)
+
+          ### Changes
+
+          * Update minimum support for Testbench Core v${{ matrix.new_testbench }}+. ([v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}](https://github.com/orchestral/testbench-core/compare/v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}))
+
+          #### Testbench Changes
+
+          ##### Added
+
+          * Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+          * Add `Orchestra\Testbench\PHPUnit\Assert` class.
+          * Add `Orchestra\Testbench\in_parallel_testing` function.
+
+          ##### Changes
+
+          * Multiple parallel testing improvements.
+          * Supports authenticating concurrency process result envelope to prevent task output injection introduced in Laravel Framework 12.71.0.
+
+          ##### Fixes
+
+          * Fix memory leak in test suites caused by `laravel/prompts`.
+          * Use a cached services manifest for each parallel testing worker.
+          EOF
+
+      - name: Generate changelog entry (11.x)
+        if: matrix.branch == '11.x'
+        run: |
+          cat > /tmp/changelog_entry.txt << 'EOF'
+          ## ${{ matrix.version }}
+
+          Released: $(date +%Y-%m-%d)
+
+          ### Changes
+
+          * Update minimum support for Testbench Core v${{ matrix.new_testbench }}+. ([v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}](https://github.com/orchestral/testbench-core/compare/v${{ matrix.old_testbench }}...v${{ matrix.new_testbench }}))
+
+          #### Testbench Changes
+
+          ##### Added
+
+          * Add `Orchestra\Testbench\in_parallel_testing` function.
+          * Add `Orchestra\Testbench\PHPUnit\Assert` class.
+          * Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+
+          ##### Changes
+
+          * Supports authenticating concurrency process result envelope to prevent task output injection introduced in Laravel Framework 13.40.0.
+
+          ##### Fixes
+
+          * Use a cached services manifest for each parallel testing worker.
+          EOF
+
+      - name: Update changelog file
+        run: |
+          entry=$(cat /tmp/changelog_entry.txt)
+          
+          # Create temp file with new entry
+          head -4 ${{ matrix.changelog_file }} > /tmp/temp_changelog
+          echo "$entry" >> /tmp/temp_changelog
+          tail -n +5 ${{ matrix.changelog_file }} >> /tmp/temp_changelog
+          
+          # Replace the original file
+          cp /tmp/temp_changelog ${{ matrix.changelog_file }}
+          
+          # Verify
+          head -40 ${{ matrix.changelog_file }}
+
+      - name: Commit changelog changes
+        run: |
+          git add ${{ matrix.changelog_file }}
+          git commit -m "Update changelog for dependency bump on ${{ matrix.branch }}
+
+- Update orchestra/testbench-core to ^${{ matrix.new_testbench }}
+- Update laravel/framework to ^${{ matrix.new_framework }}
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+
+      - name: Push changelog changes
+        run: git push origin HEAD:chore/changelog-dependencies-${{ matrix.branch }} --force
+
+      - name: Create changelog PR
+        if: ${{ inputs.create_prs == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create \
+            --base ${{ matrix.branch }} \
+            --head chore/changelog-dependencies-${{ matrix.branch }} \
+            --title "Update changelog for dependency bump on ${{ matrix.branch }}" \
+            --body "This PR updates the changelog for the ${{ matrix.branch }} branch to document the dependency bumps:
+
+- orchestra/testbench-core: ^${{ matrix.old_testbench }} → ^${{ matrix.new_testbench }}
+- laravel/framework: ^${{ matrix.old_framework }} → ^${{ matrix.new_framework }}
+
+Please review and merge if everything looks good." \
+            2>&1 || echo "PR already exists"
