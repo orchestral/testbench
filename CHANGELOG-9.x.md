@@ -2,6 +2,29 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 9.25.0
+
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v9.24.1+. ([v9.23.0...v9.24.1](https://github.com/orchestral/testbench-core/compare/v9.23.0...v9.24.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+* Add `Orchestra\Testbench\PHPUnit\Assert` class.
+* Add `Orchestra\Testbench\in_parallel_testing` function.
+
+##### Changes
+
+* Multiple parallel testing improvements.
+
+##### Fixes
+
+* Use a cached services manifest for each parallel testing worker.
 ## 9.18.0
 
 Released: 2026-09-24
