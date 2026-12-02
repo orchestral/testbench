@@ -239,9 +239,7 @@ jobs:
       - name: Commit all changes
         run: |
           git add composer.json ${{ matrix.changelog_file }}
-          git commit -m "Bump dependencies and update changelog for ${{ matrix.branch }}
-
-Dependencies:
+          git commit -m "Bump dependencies and update changelog for ${{ matrix.branch }}" -m "Dependencies:
 - Upgrade orchestra/testbench-core to ^${{ matrix.testbench_version }}
 - Upgrade laravel/framework to ^${{ matrix.framework_version }}
 
