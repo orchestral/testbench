@@ -2,6 +2,15 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 0.0.1
+
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v8.45.1+.
+
+#### Testbench Changes
 ## 8.39.0
 
 Released: 2026-09-24
