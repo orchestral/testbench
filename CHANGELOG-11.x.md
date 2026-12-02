@@ -2,6 +2,29 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 11.4.0
+
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v11.6.2+. ([v11.6.0...v11.6.2](https://github.com/orchestral/testbench-core/compare/v11.6.0...v11.6.2))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\in_parallel_testing` function.
+* Add `Orchestra\Testbench\PHPUnit\Assert` class.
+* Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+
+##### Changes
+
+* Supports authenticating concurrency process result envelope to prevent task output injection introduced in Laravel Framework 13.40.0.
+
+##### Fixes
+
+* Use a cached services manifest for each parallel testing worker.
 ## 11.3.0
 
 Released: 2026-09-24
