@@ -71,6 +71,17 @@ jobs:
           gh api -H 'Accept: application/vnd.github.raw' \
             "repos/orchestral/testbench-core/contents/composer.json?ref=${TAG}" > "$RUNNER_TEMP/core-composer.json"
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:latest
+          coverage: none
+
+      - name: Install dependencies
+        working-directory: testbench
+        run: composer install --no-interaction
+
       - name: Update composer.json and changelog
         id: bump
         run: |
