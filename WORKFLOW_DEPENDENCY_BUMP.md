@@ -1,112 +1,156 @@
-# Dependency Bump Workflow
-
-This GitHub Actions workflow automates the process of bumping `orchestra/testbench-core` and `laravel/framework` dependencies across all supported branches (7.x, 8.x, 9.x, 10.x, 11.x) with automatic changelog updates.
+# GitHub Actions Workflow: Bump Dependencies
 
 ## Overview
 
-The workflow performs the following tasks:
+This workflow automates dependency bumps for all supported branches (7.x, 8.x, 9.x, 10.x, 11.x) in a **single, streamlined operation**. 
 
-1. **Bump Dependencies Job**: 
-   - Updates `composer.json` with the latest compatible versions of `orchestra/testbench-core` and `laravel/framework`
-   - Creates a commit with proper commit message including Co-authored-by trailer
-   - Pushes to a feature branch (`chore/bump-dependencies-{branch}`)
-   - Optionally creates a pull request
+**Key improvement:** Each branch receives **one combined PR** containing:
+- Updated `orchestra/testbench-core` dependency
+- Updated `laravel/framework` constraint  
+- Updated changelog with testbench-core changes
 
-2. **Update Changelog Job**:
-   - Waits for dependencies to be bumped
-   - Generates changelog entries with all testbench-core changes (Added/Changes/Fixes)
-   - Includes proper formatting and version comparison links
-   - Creates a commit with changelog updates
-   - Pushes to a feature branch (`chore/changelog-dependencies-{branch}`)
-   - Optionally creates a pull request
-
-## How to Use
-
-### Trigger Manually via GitHub UI
-
-1. Go to the **Actions** tab in the GitHub repository
-2. Select **"Bump Dependencies"** workflow
-3. Click **"Run workflow"**
-4. Choose whether to create PRs:
-   - Select `true` (default) to automatically create pull requests
-   - Select `false` to only push branches without creating PRs
-5. Click **"Run workflow"**
-
-### Trigger via GitHub CLI
-
-```bash
-gh workflow run bump-dependencies.yml -f create_prs=true
-```
+**Result:** Instead of 10 separate PRs to review and merge, you now have just **5 PRs** (one per branch).
 
 ## Configuration
 
 The workflow is pre-configured with the latest compatible versions for each branch:
 
-| Branch | testbench-core | laravel/framework |
-|--------|---|---|
-| 7.x | 7.64.1 | 9.52.21 |
-| 8.x | 8.45.1 | 10.50.2 |
-| 9.x | 9.24.1 | 11.50.0 |
-| 10.x | 10.16.2 | 12.74.0 |
-| 11.x | 11.6.2 | 13.35.0 |
+| Branch | Testbench Core | Laravel Framework | Changelog Version |
+|--------|---|---|---|
+| 7.x | 7.64.1 | 9.52.21 | 7.59.0 |
+| 8.x | 8.45.1 | 10.50.2 | 8.46.0 |
+| 9.x | 9.24.1 | 11.50.0 | 9.25.0 |
+| 10.x | 10.16.2 | 12.74.0 | 10.17.0 |
+| 11.x | 11.6.2 | 13.35.0 | 11.4.0 |
 
-To update these versions, modify the `matrix.include` section in `.github/workflows/bump-dependencies.yml`.
+## How to Use
 
-## Output
+### Via GitHub UI
 
-When the workflow completes:
+1. Go to **Actions** tab → **"Bump Dependencies"** workflow
+2. Click **"Run workflow"** button
+3. Leave the default setting: `Create pull requests: true`
+4. Click **"Run workflow"**
+5. Wait 2-3 minutes for workflow to complete
+6. Review and merge the 5 generated PRs
 
-1. **Dependency Bump PRs** will be created:
-   - Branch: `chore/bump-dependencies-{branch}`
-   - Target: `{branch}`
-   - Title: "Bump orchestra/testbench-core and laravel/framework for {branch}"
+### Via GitHub CLI
 
-2. **Changelog Update PRs** will be created:
-   - Branch: `chore/changelog-dependencies-{branch}`
-   - Target: `{branch}`
-   - Title: "Update changelog for dependency bump on {branch}"
-   - Each entry includes all testbench-core changes with proper formatting
+```bash
+gh workflow run bump-dependencies.yml -f create_prs=true
+```
 
-## Example
+## What Gets Created
 
-After running the workflow with `create_prs=true`, you'll get:
+For each branch, a **single PR** that includes:
 
-- PR #XXX: Bump dependencies for 7.x
-- PR #XXX: Update changelog for 7.x
-- PR #XXX: Bump dependencies for 8.x
-- PR #XXX: Update changelog for 8.x
-- ... and so on for all branches
+**Commit message:**
+```
+Bump dependencies and update changelog for {branch}
 
-## Notes
+Dependencies:
+- Upgrade orchestra/testbench-core to ^{version}
+- Upgrade laravel/framework to ^{version}
 
-- The workflow runs jobs sequentially with `max-parallel: 1` to avoid race conditions
-- If a PR already exists for a branch, the step will output "PR already exists"
-- All commits include the Co-authored-by trailer for `github-actions[bot]`
-- The workflow uses SSH for git operations (requires proper GitHub SSH setup)
-- Both jobs must have `contents: write` and `pull-requests: write` permissions
+Changelog:
+- Add version {changelog_version} with testbench-core updates
+```
 
-## Troubleshooting
+**PR Description:**
+```
+This PR updates dependencies and changelog for the {branch} branch:
 
-### PR creation fails
-- Ensure the repository has proper GitHub token permissions
-- Check that feature branches don't already have open PRs
-- Review workflow logs for detailed error messages
+Dependencies:
+- orchestra/testbench-core: ^{testbench_version}
+- laravel/framework: ^{framework_version}
 
-### Changes not appearing
-- Verify the versions in the workflow matrix match the actual latest versions
-- Check that the branch exists and is accessible
-- Ensure the repository is not read-only
+Changelog:
+- Updated with version {changelog_version} entry documenting testbench-core changes
 
-### SSH issues
-- Verify SSH keys are configured correctly on the runner
-- Check GitHub SSH access from the runner environment
-- Use HTTPS as fallback if needed
+Please review and merge if everything looks good.
+```
 
 ## Customization
 
-To customize the workflow:
+To update versions for future releases:
 
-1. **Change version numbers**: Update the `testbench_version` and `framework_version` in the matrix
-2. **Modify changelog format**: Edit the changelog entry generation steps
-3. **Change branch list**: Add/remove entries from the matrix.include section
-4. **Adjust parallelization**: Change `max-parallel` value (use with caution)
+1. Edit `.github/workflows/bump-dependencies.yml`
+2. Update the matrix values in the `bump-dependencies-and-changelog` job:
+
+```yaml
+strategy:
+  matrix:
+    include:
+      - branch: 7.x
+        testbench_version: 7.65.0  # Update this
+        framework_version: 9.53.0  # Update this
+        changelog_version: 7.60.0  # Update this
+        changelog_file: CHANGELOG-7.x.md
+```
+
+3. Commit and push changes
+4. The workflow will use the new versions on next run
+
+## Workflow Steps
+
+The workflow runs the following steps for each branch **sequentially** (max-parallel: 1):
+
+1. **Checkout repository** - Fetches the entire repository with full history
+2. **Setup PHP** - Installs PHP 8.3 and Composer for dependency management
+3. **Configure Git** - Sets up git author (github-actions[bot])
+4. **Fetch branch** - Checks out the target branch locally
+5. **Create feature branch** - Creates `chore/bump-{branch}` branch
+6. **Update dependencies** - Updates `composer.json` with new versions
+7. **Generate changelog entry** - Creates changelog content (branch-specific)
+8. **Update changelog file** - Inserts new entry at top of changelog
+9. **Commit all changes** - Single commit with both dependency and changelog changes
+10. **Push changes** - Pushes to `chore/bump-{branch}`
+11. **Create PR** - Opens PR against target branch with detailed description
+
+Sequential execution ensures branches don't interfere with each other.
+
+## Branch-Specific Changelog Variations
+
+The workflow generates branch-specific changelog entries:
+
+- **7.x, 8.x, 9.x**: Standard entries with parallel testing improvements
+- **10.x**: Additional notes about concurrency process result envelope authentication (Laravel 12.71.0+) and laravel/prompts memory leak fix
+- **11.x**: Additional notes about concurrency process result envelope authentication (Laravel 13.40.0+)
+
+These variations are automatically selected based on the matrix `branch` value.
+
+## Troubleshooting
+
+### "PR already exists" message
+
+This is normal! It means a PR was already created for that branch. Check the existing PR and either:
+- Merge it if it looks good
+- Delete the branch and re-run the workflow to create a fresh PR
+
+### PR has conflicts
+
+Manually resolve conflicts in the PR, or delete the branch and re-run the workflow.
+
+### Workflow failed on a step
+
+Check the GitHub Actions run logs for detailed error messages. Common issues:
+- Missing or invalid `composer.json` on the target branch
+- Invalid version format in matrix configuration
+- File permission issues
+
+## Safety Considerations
+
+- ✅ Runs sequentially to prevent race conditions
+- ✅ Single commit per branch (clean git history)
+- ✅ Includes Co-authored-by trailer for Copilot credit
+- ✅ Dry-run mode available (set `create_prs: false`)
+- ✅ All changes in feature branches—main branch never modified directly
+
+## Future Enhancements
+
+Consider these additions if needed:
+
+- Auto-merge PRs if CI passes
+- Trigger on testbench-core releases automatically
+- Include composer audit output in PR description
+- Run additional tests on the feature branches before creating PRs
