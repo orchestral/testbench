@@ -48,10 +48,18 @@ jobs:
             fi
             
             # Get the composer.json from the release to find framework constraint
-            framework=$(gh api repos/orchestral/testbench-core/contents/composer.json \
+            composer_content=$(gh api repos/orchestral/testbench-core/contents/composer.json \
               --jq '.content' \
-              -F ref="v$testbench" 2>/dev/null | base64 -d | \
-              grep -o '"laravel/framework": "[^"]*"' | grep -o '\b[0-9][0-9.]*')
+              -F ref="v$testbench" 2>/dev/null)
+            
+            if [ -z "$composer_content" ]; then
+              echo "Error: Could not fetch composer.json for testbench-core $testbench" >&2
+              return 1
+            fi
+            
+            # Decode and extract framework version
+            framework=$(echo "$composer_content" | base64 -d 2>/dev/null | \
+              grep -o '"laravel/framework": "[^"]*"' | grep -o '\b[0-9][0-9.]*' | head -1)
             
             if [ -z "$framework" ]; then
               echo "Error: Could not determine framework version for testbench-core $testbench" >&2
