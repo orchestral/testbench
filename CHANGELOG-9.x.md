@@ -4,6 +4,15 @@ This changelog references the relevant changes (bug and security fixes) done to 
 
 ## 9.18.0
 
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v9.24.1+.
+* Update minimum support for Laravel Framework v11.50.0+.
+
+## 9.18.0
+
 Released: 2026-09-24
 
 ### Changes
