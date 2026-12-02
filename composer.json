@@ -40,7 +40,7 @@
             "block-insecure": false
         },
         "preferred-install": {
-            "orchestra/testbench-core": "^7.64.1",
+            "orchestra/testbench-core": "source",
             "*": "auto"
         },
         "sort-packages": true
