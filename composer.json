@@ -24,9 +24,9 @@
         "php": "^8.1",
         "composer-runtime-api": "^2.2",
         "fakerphp/faker": "^1.21",
-        "laravel/framework": "^10.50.3",
+        "laravel/framework": "^10.50.2",
         "mockery/mockery": "^1.5.1",
-        "orchestra/testbench-core": "^8.44.0",
+        "orchestra/testbench-core": "^8.45.1",
         "orchestra/workbench": "^8.20.0",
         "phpunit/phpunit": "^9.6|^10.1",
         "symfony/process": "^6.2",
@@ -41,7 +41,7 @@
             "block-insecure": false
         },
         "preferred-install": {
-            "orchestra/testbench-core": "source",
+            "orchestra/testbench-core": "^8.45.1",
             "*": "auto"
         },
         "sort-packages": true
