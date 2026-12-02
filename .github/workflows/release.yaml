@@ -1,0 +1,61 @@
+name: release
+
+# Tags and publishes a GitHub release when a PR opened by bump-testbench-core.yaml is merged.
+# Release notes are the latest entry of CHANGELOG-{branch}.md (without the version heading and date).
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: >-
+      github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'chore/testbench-core-') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    env:
+      BASE: ${{ github.event.pull_request.base.ref }}
+      TARGET: ${{ github.event.pull_request.merge_commit_sha }}
+      LATEST: ${{ github.event.pull_request.base.ref == github.event.repository.default_branch }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Extract release notes
+        id: notes
+        run: |
+          changelog="CHANGELOG-${BASE}.md"
+          version=$(grep -m1 -E '^## [0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$' "$changelog" | sed -E 's/^## ([0-9.]+).*/\1/')
+
+          if [ -z "$version" ]; then
+            echo "::error::Unable to find the latest version in $changelog"
+            exit 1
+          fi
+
+          awk '/^## /{n++; next} n==1' "$changelog" | grep -v '^Released: ' | sed '/./,$!d' > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "::warning::Release v${VERSION} already exists, skipping."
+            exit 0
+          fi
+
+          gh release create "v${VERSION}" \
+            --target "$TARGET" \
+            --title "v${VERSION}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest="$LATEST"
