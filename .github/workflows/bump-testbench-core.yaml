@@ -97,6 +97,12 @@ jobs:
           done
           exit 1
 
+      # bin/sync copies workbench/ and testbench.yaml, which are export-ignored from the dist archive.
+      - name: Install orchestra/testbench-core from source
+        if: steps.bump.outputs.skip == 'false'
+        working-directory: testbench
+        run: composer reinstall orchestra/testbench-core --prefer-source --no-interaction
+
       - name: Commit version bump
         if: steps.bump.outputs.skip == 'false'
         working-directory: testbench
