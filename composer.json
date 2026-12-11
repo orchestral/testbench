@@ -26,7 +26,7 @@
         "fakerphp/faker": "^1.23",
         "laravel/framework": "^12.74.0",
         "mockery/mockery": "^1.6.10",
-        "orchestra/testbench-core": "^10.16.2",
+        "orchestra/testbench-core": "^10.17.1",
         "orchestra/workbench": "^10.3.0",
         "phpunit/phpunit": "^11.5.3|^12.0.1|^13.0.0",
         "symfony/process": "^7.2",
