@@ -2,6 +2,30 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 10.14.0
+
+Released: 2026-12-11
+
+### Changes
+
+* Update minimum support for Testbench Core v10.17.1+. ([v10.16.2...v10.17.1](https://github.com/orchestral/testbench-core/compare/v10.16.2...v10.17.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Foundation\Process\RemoteWebServer` class.
+* Support closures as `$method` parameter on `Define`, `DefineDatabase`, `DefineEnvironment`, `DefineRoute` and `ResolvesLaravel` attributes (requires PHP 8.5).
+
+##### Changes
+
+* Use `isRunningTestCase()` to detect test cases in `Orchestra\Testbench\Concerns\CreatesApplication` instead of checking for `PHPUnit\Framework\TestCase` instances.
+
+##### Fixes
+
+* Fix `Orchestra\Testbench\Foundation\Process\RemoteWebServer` accessing the protected `$process` property on `Orchestra\Testbench\Foundation\Process\ProcessDecorator`, which is now `public readonly`.
+* Refresh package discovery without deleting `bootstrap/cache/packages.php` first.
+
 ## 10.13.0
 
 Released: 2026-12-02
