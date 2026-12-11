@@ -2,6 +2,30 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 11.4.0
+
+Released: 2026-12-11
+
+### Changes
+
+* Update minimum support for Testbench Core v11.7.0+. ([v11.6.2...v11.7.0](https://github.com/orchestral/testbench-core/compare/v11.6.2...v11.7.0))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Foundation\Process\RemoteWebServer` class.
+* Support closures as `$method` parameter on `Define`, `DefineDatabase`, `DefineEnvironment`, `DefineRoute` and `ResolvesLaravel` attributes (requires PHP 8.5).
+
+##### Changes
+
+* Use `isRunningTestCase()` to detect test cases in `Orchestra\Testbench\Concerns\CreatesApplication` instead of checking for `PHPUnit\Framework\TestCase` instances.
+* Conflict with `symfony/error-handler` versions incompatible with `symfony/http-kernel` 8.1.
+
+##### Fixes
+
+* Refresh package discovery without deleting `bootstrap/cache/packages.php` first.
+
 ## 11.3.1
 
 Released: 2026-12-02
