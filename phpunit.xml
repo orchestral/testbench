@@ -12,6 +12,10 @@
     <testsuites>
         <testsuite name="Testbench Test Suite">
             <directory suffix="Test.php">./vendor/orchestra/testbench-core/tests/</directory>
+            <exclude>./vendor/orchestra/testbench-core/tests/Php85/</exclude>
+        </testsuite>
+        <testsuite name="Testbench PHP 8.5 Test Suite">
+            <directory suffix="Test.php" phpVersion="8.5.0" phpVersionOperator=">=">./vendor/orchestra/testbench-core/tests/Php85/</directory>
         </testsuite>
     </testsuites>
     <groups>
