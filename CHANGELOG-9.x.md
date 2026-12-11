@@ -2,6 +2,29 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 9.20.0
+
+Released: 2026-12-11
+
+### Changes
+
+* Update minimum support for Testbench Core v9.25.1+. ([v9.24.1...v9.25.1](https://github.com/orchestral/testbench-core/compare/v9.24.1...v9.25.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Foundation\Process\RemoteWebServer` class.
+
+##### Changes
+
+* Use `isRunningTestCase()` to detect test cases in `Orchestra\Testbench\Concerns\CreatesApplication` instead of checking for `PHPUnit\Framework\TestCase` instances.
+
+##### Fixes
+
+* Fix `Orchestra\Testbench\Foundation\Process\RemoteWebServer` accessing the protected `$process` property on `Orchestra\Testbench\Foundation\Process\ProcessDecorator`, which is now `public readonly`.
+* Refresh package discovery without deleting `bootstrap/cache/packages.php` first.
+
 ## 9.19.0
 
 Released: 2026-12-02
