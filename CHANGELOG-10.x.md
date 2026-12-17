@@ -2,6 +2,20 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 10.14.1
+
+Released: 2026-12-17
+
+### Changes
+
+* Update minimum support for Testbench Core v10.17.2+. ([v10.17.1...v10.17.2](https://github.com/orchestral/testbench-core/compare/v10.17.1...v10.17.2))
+
+#### Testbench Changes
+
+##### Fixes
+
+* Wait for `Orchestra\Testbench\Foundation\Process\RemoteWebServer` to release its port when stopping.
+
 ## 10.14.0
 
 Released: 2026-12-11
