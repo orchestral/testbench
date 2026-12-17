@@ -2,6 +2,20 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 8.41.1
+
+Released: 2026-12-17
+
+### Changes
+
+* Update minimum support for Testbench Core v8.46.1+. ([v8.46.0...v8.46.1](https://github.com/orchestral/testbench-core/compare/v8.46.0...v8.46.1))
+
+#### Testbench Changes
+
+##### Fixes
+
+* Wait for `Orchestra\Testbench\Foundation\Process\RemoteWebServer` to release its port when stopping.
+
 ## 8.41.0
 
 Released: 2026-12-11
