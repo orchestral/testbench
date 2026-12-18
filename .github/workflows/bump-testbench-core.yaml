@@ -34,12 +34,12 @@ jobs:
 
     steps:
       # A GitHub App token (rather than GITHUB_TOKEN) lets the generated PR trigger the test workflows.
-      # Requires the TESTBENCH_APP_ID variable and TESTBENCH_APP_PRIVATE_KEY secret.
+      # Requires the TESTBENCH_APP_CLIENT_ID variable and TESTBENCH_APP_PRIVATE_KEY secret.
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.TESTBENCH_APP_ID }}
+          client-id: ${{ vars.TESTBENCH_APP_CLIENT_ID }}
           private-key: ${{ secrets.TESTBENCH_APP_PRIVATE_KEY }}
 
       - name: Checkout tooling
