@@ -2,6 +2,67 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 9.20.1
+
+Released: 2026-12-17
+
+### Changes
+
+* Update minimum support for Testbench Core v9.25.2+. ([v9.25.1...v9.25.2](https://github.com/orchestral/testbench-core/compare/v9.25.1...v9.25.2))
+
+#### Testbench Changes
+
+##### Fixes
+
+* Wait for `Orchestra\Testbench\Foundation\Process\RemoteWebServer` to release its port when stopping.
+
+## 9.20.0
+
+Released: 2026-12-11
+
+### Changes
+
+* Update minimum support for Testbench Core v9.25.1+. ([v9.24.1...v9.25.1](https://github.com/orchestral/testbench-core/compare/v9.24.1...v9.25.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Foundation\Process\RemoteWebServer` class.
+
+##### Changes
+
+* Use `isRunningTestCase()` to detect test cases in `Orchestra\Testbench\Concerns\CreatesApplication` instead of checking for `PHPUnit\Framework\TestCase` instances.
+
+##### Fixes
+
+* Fix `Orchestra\Testbench\Foundation\Process\RemoteWebServer` accessing the protected `$process` property on `Orchestra\Testbench\Foundation\Process\ProcessDecorator`, which is now `public readonly`.
+* Refresh package discovery without deleting `bootstrap/cache/packages.php` first.
+
+## 9.19.0
+
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v9.24.1+. ([v9.23.0...v9.24.1](https://github.com/orchestral/testbench-core/compare/v9.23.0...v9.24.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+* Add `Orchestra\Testbench\PHPUnit\Assert` class.
+* Add `Orchestra\Testbench\in_parallel_testing` function.
+
+##### Changes
+
+* Multiple parallel testing improvements.
+
+##### Fixes
+
+* Use a cached services manifest for each parallel testing worker.
+
 ## 9.18.0
 
 Released: 2026-09-24
