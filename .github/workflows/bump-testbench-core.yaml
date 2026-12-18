@@ -86,12 +86,14 @@ jobs:
 
       # Installed after the bump so bin/sync copies files from the newly released testbench-core.
       # Packagist may take a moment to pick up a release that was just published, hence the retries.
+      # No --prefer-dist: it overrides composer.json's preferred-install, and bin/sync needs
+      # orchestra/testbench-core from source (workbench/ and testbench.yaml are export-ignored from dist).
       - name: Install dependencies
         if: steps.bump.outputs.skip == 'false'
         working-directory: testbench
         run: |
           for attempt in 1 2 3 4 5; do
-            composer update --no-interaction --prefer-dist && exit 0
+            composer update --no-interaction && exit 0
             echo "::warning::composer update failed (attempt ${attempt}), retrying in 60s..."
             sleep 60
           done
