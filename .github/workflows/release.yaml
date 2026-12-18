@@ -2,6 +2,7 @@ name: release
 
 # Tags and publishes a GitHub release when a PR opened by bump-testbench-core.yaml is merged.
 # Release notes are the latest entry of CHANGELOG-{branch}.md (without the version heading and date).
+# Afterwards, notifies orchestra/testbench-dusk so it can bump its orchestra/testbench requirement.
 
 on:
   pull_request:
@@ -59,3 +60,24 @@ jobs:
             --title "v${VERSION}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --latest="$LATEST"
+
+      # Releases published with GITHUB_TOKEN don't trigger workflows, so notify orchestra/testbench-dusk directly.
+      # Its bump-testbench.yaml then opens a PR bumping its orchestra/testbench requirement.
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.TESTBENCH_APP_ID }}
+          private-key: ${{ secrets.TESTBENCH_APP_PRIVATE_KEY }}
+          owner: orchestral
+          repositories: testbench-dusk
+
+      - name: Dispatch orchestra/testbench-dusk
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          gh api repos/orchestral/testbench-dusk/dispatches \
+            -f event_type=testbench-released \
+            -f "client_payload[tag]=v${VERSION}" \
+            -f "client_payload[branch]=${BASE}"
