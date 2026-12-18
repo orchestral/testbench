@@ -2,6 +2,71 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 10.14.1
+
+Released: 2026-12-17
+
+### Changes
+
+* Update minimum support for Testbench Core v10.17.2+. ([v10.17.1...v10.17.2](https://github.com/orchestral/testbench-core/compare/v10.17.1...v10.17.2))
+
+#### Testbench Changes
+
+##### Fixes
+
+* Wait for `Orchestra\Testbench\Foundation\Process\RemoteWebServer` to release its port when stopping.
+
+## 10.14.0
+
+Released: 2026-12-11
+
+### Changes
+
+* Update minimum support for Testbench Core v10.17.1+. ([v10.16.2...v10.17.1](https://github.com/orchestral/testbench-core/compare/v10.16.2...v10.17.1))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Foundation\Process\RemoteWebServer` class.
+* Support closures as `$method` parameter on `Define`, `DefineDatabase`, `DefineEnvironment`, `DefineRoute` and `ResolvesLaravel` attributes (requires PHP 8.5).
+
+##### Changes
+
+* Use `isRunningTestCase()` to detect test cases in `Orchestra\Testbench\Concerns\CreatesApplication` instead of checking for `PHPUnit\Framework\TestCase` instances.
+
+##### Fixes
+
+* Fix `Orchestra\Testbench\Foundation\Process\RemoteWebServer` accessing the protected `$process` property on `Orchestra\Testbench\Foundation\Process\ProcessDecorator`, which is now `public readonly`.
+* Refresh package discovery without deleting `bootstrap/cache/packages.php` first.
+
+## 10.13.0
+
+Released: 2026-12-02
+
+### Changes
+
+* Update minimum support for Testbench Core v10.16.2+. ([v10.15.0...v10.16.2](https://github.com/orchestral/testbench-core/compare/v10.15.0...v10.16.2))
+* Update minimum support for Laravel Framework v12.74.0+.
+
+#### Testbench Changes
+
+##### Added
+
+* Add `Orchestra\Testbench\Attributes\WithCachedViews` attribute.
+* Add `Orchestra\Testbench\PHPUnit\Assert` class.
+* Add `Orchestra\Testbench\in_parallel_testing` function.
+
+##### Changes
+
+* Supports authenticating concurrency process result envelope to prevent task output injection introduced in Laravel Framework 12.71.0.
+* Multiple parallel testing improvements.
+
+##### Fixes
+
+* Use a cached services manifest for each parallel testing worker.
+* Fix memory leak in test suites caused by `laravel/prompts`.
+
 ## 10.12.0
 
 Released: 2026-09-24
