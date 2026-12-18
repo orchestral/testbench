@@ -67,7 +67,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.TESTBENCH_APP_ID }}
+          client-id: ${{ vars.TESTBENCH_APP_CLIENT_ID }}
           private-key: ${{ secrets.TESTBENCH_APP_PRIVATE_KEY }}
           owner: orchestral
           repositories: testbench-dusk
