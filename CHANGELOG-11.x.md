@@ -2,6 +2,27 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 11.5.0
+
+Released: 2026-12-19
+
+### Changes
+
+* Update minimum support for Testbench Core v11.8.0+. ([v11.7.1...v11.8.0](https://github.com/orchestral/testbench-core/compare/v11.7.1...v11.8.0))
+
+#### Testbench Changes
+
+##### Added
+
+* Add `tokenize_for_parallel_testing()` function.
+
+##### Changes
+
+* Use a database for each parallel testing process in `loadMigrationsFrom()`.
+* Support closures as method parameter on `Define*` attributes.
+* Use `PreventRequestForgery` instead of deprecated `ValidateCsrfToken`.
+* Load the environment file consistently when running parallel tests.
+
 ## 11.4.1
 
 Released: 2026-12-17
