@@ -4,3 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: "7.x"
+    schedule:
+      interval: weekly
