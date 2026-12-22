@@ -2,6 +2,20 @@
 
 This changelog references the relevant changes (bug and security fixes) done to `orchestra/testbench`.
 
+## 11.5.1
+
+Released: 2026-12-22
+
+### Changes
+
+* Update minimum support for Testbench Core v11.8.1+. ([v11.8.0...v11.8.1](https://github.com/orchestral/testbench-core/compare/v11.8.0...v11.8.1))
+
+#### Testbench Changes
+
+##### Changes
+
+* Support Collision 8.10 `--exactly` option in `package:test`.
+
 ## 11.5.0
 
 Released: 2026-12-19
